@@ -107,7 +107,7 @@ export default async function Home() {
           <div className="relative mx-auto w-full max-w-xl">
             <div className="absolute -right-5 -top-5 h-32 w-32 rounded-full bg-[#e6c98b]/50 blur-2xl" />
             <div className="relative overflow-hidden rounded-4xl bg-[#dfe9d0] p-4 shadow-2xl shadow-[#174c35]/10">
-              <div className="relative flex min-h-97.5 flex-col justify-between overflow-hidden rounded-3xl bg-[linear-gradient(145deg,#315e3e,#8da76b_55%,#d7dca8)] p-7 text-white sm:min-h-[460px]">
+              <div className="relative flex min-h-97.5 flex-col justify-between overflow-hidden rounded-3xl bg-[linear-gradient(145deg,#315e3e,#8da76b_55%,#d7dca8)] p-7 text-white sm:min-h-115">
                 <div
                   className="absolute inset-0 opacity-20"
                   style={{
