@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -24,6 +24,16 @@ const dashboardLinks = {
       title: "My orders",
       description: "Track your harvest orders.",
       href: "/dashboard/orders",
+    },
+    {
+      title: "Payment history",
+      description: "Review your completed and pending payments.",
+      href: "/dashboard/payments",
+    },
+    {
+      title: "Harvest assistant",
+      description: "Get help choosing and caring for fresh produce.",
+      href: "/dashboard/assistant",
     },
     {
       title: "My profile",
@@ -75,6 +85,11 @@ const dashboardLinks = {
       href: "/dashboard/admin/operators",
     },
     {
+      title: "Manage batches",
+      description: "Review harvest listings across the platform.",
+      href: "/dashboard/admin/batches",
+    },
+    {
       title: "Manage orders",
       description: "Review platform orders.",
       href: "/dashboard/admin/orders",
@@ -89,12 +104,7 @@ export default function DashboardPage() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (isPending) return;
-
-    if (!session) {
-      setProfileLoading(false);
-      return;
-    }
+    if (isPending || !session) return;
 
     let active = true;
 
@@ -124,7 +134,7 @@ export default function DashboardPage() {
     };
   }, [session, isPending]);
 
-  if (isPending || profileLoading) {
+  if (isPending || (session && profileLoading)) {
     return (
       <main className="mx-auto max-w-5xl px-4 py-20">
         <p className="text-center text-muted-foreground">
