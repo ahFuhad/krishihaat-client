@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Leaf, LoaderCircle } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { toast } from "sonner";
 
@@ -14,116 +13,130 @@ export default function RegisterPage() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
 
-  async function handleRegister(e: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
+    if (!name.trim() || !email.trim() || !password) {
+      toast.error("Please complete all fields.");
+      return;
+    }
+
     if (password.length < 8) {
-      toast.error("Password must be at least 8 characters");
+      toast.error("Password must contain at least 8 characters.");
       return;
     }
 
     setLoading(true);
 
     try {
-      await authClient.signUp.email(
-        {
-          name: name.trim(),
-          email: email.trim().toLowerCase(),
-          password,
-        },
-        {
-          onSuccess: () => {
-            toast.success("Account created successfully!");
-            router.push("/dashboard");
-            router.refresh();
-          },
-          onError: (ctx) => {
-            toast.error(ctx.error.message || "Registration failed");
-          },
-        },
-      );
+      const result = await authClient.signUp.email({
+        name: name.trim(),
+        email: email.trim(),
+        password,
+      });
+
+      if (result.error) {
+        toast.error(result.error.message || "Unable to create account.");
+        return;
+      }
+
+      toast.success("Your buyer account has been created!");
+      router.push("/dashboard");
+      router.refresh();
     } catch {
-      toast.error("Unable to create account");
+      toast.error("Something went wrong. Please try again.");
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <main className="flex min-h-[75vh] items-center justify-center px-5 py-16">
-      <div className="w-full max-w-md rounded-3xl border border-[#e5eadf] bg-white p-8 shadow-sm">
+    <main className="mx-auto flex min-h-[75vh] max-w-md items-center px-4 py-16">
+      <section className="w-full rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-8">
         <div className="mb-7 text-center">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#174c35] text-white">
-            <Leaf size={28} />
-          </div>
-          <h1 className="mt-5 text-3xl font-black text-[#174c35]">
+          <p className="mb-2 text-sm font-semibold uppercase tracking-widest text-primary">
             Join KrishiHaat
+          </p>
+          <h1 className="text-3xl font-bold tracking-tight">
+            Create your account
           </h1>
-          <p className="mt-2 text-sm text-[#667466]">
-            Create your account and discover fresh harvests.
+          <p className="mt-2 text-sm text-muted-foreground">
+            Get fresh harvests directly from local farms.
           </p>
         </div>
 
-        <form onSubmit={handleRegister} className="space-y-5">
-          <div>
-            <label className="mb-2 block text-sm font-bold">Full name</label>
+        <form onSubmit={handleSubmit} className="space-y-5">
+          <div className="space-y-2">
+            <label htmlFor="name" className="text-sm font-medium">
+              Full name
+            </label>
             <input
-              required
-              minLength={2}
+              id="name"
+              type="text"
               autoComplete="name"
+              required
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Your full name"
-              className="w-full rounded-xl border border-[#dce5d8] px-4 py-3 outline-none focus:border-[#174c35]"
+              className="w-full rounded-lg border border-input bg-background px-4 py-3 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
             />
           </div>
 
-          <div>
-            <label className="mb-2 block text-sm font-bold">
+          <div className="space-y-2">
+            <label htmlFor="email" className="text-sm font-medium">
               Email address
             </label>
             <input
+              id="email"
               type="email"
-              required
               autoComplete="email"
+              required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="w-full rounded-xl border border-[#dce5d8] px-4 py-3 outline-none focus:border-[#174c35]"
+              className="w-full rounded-lg border border-input bg-background px-4 py-3 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
             />
           </div>
 
-          <div>
-            <label className="mb-2 block text-sm font-bold">Password</label>
+          <div className="space-y-2">
+            <label htmlFor="password" className="text-sm font-medium">
+              Password
+            </label>
             <input
+              id="password"
               type="password"
-              required
-              minLength={8}
               autoComplete="new-password"
+              minLength={8}
+              required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="At least 8 characters"
-              className="w-full rounded-xl border border-[#dce5d8] px-4 py-3 outline-none focus:border-[#174c35]"
+              className="w-full rounded-lg border border-input bg-background px-4 py-3 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
             />
+            <p className="text-xs text-muted-foreground">
+              Use at least 8 characters.
+            </p>
           </div>
 
           <button
             type="submit"
             disabled={loading}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#174c35] py-3.5 font-bold text-white transition hover:bg-[#236446] disabled:opacity-60"
+            className="w-full rounded-lg bg-primary px-4 py-3 font-semibold text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {loading && <LoaderCircle className="animate-spin" size={18} />}
-            {loading ? "Creating account..." : "Create account"}
+            {loading ? "Creating account..." : "Create buyer account"}
           </button>
         </form>
 
-        <p className="mt-6 text-center text-sm text-[#667466]">
+        <p className="mt-6 text-center text-sm text-muted-foreground">
           Already registered?{" "}
-          <Link href="/login" className="font-bold text-[#174c35]">
+          <Link
+            href="/login"
+            className="font-semibold text-primary hover:underline"
+          >
             Sign in
           </Link>
         </p>
-      </div>
+      </section>
     </main>
   );
 }

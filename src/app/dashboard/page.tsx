@@ -1,76 +1,224 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { authClient } from "@/lib/auth-client";
-import { Package, UserRound, Sprout } from "lucide-react";
+import { api } from "@/lib/api";
+
+type Profile = {
+  name: string;
+  email: string;
+  role: "user" | "operator" | "admin";
+  isVerified: boolean;
+  farmName?: string;
+};
+
+type ProfileResponse = {
+  success: boolean;
+  data: Profile;
+};
+
+const dashboardLinks = {
+  user: [
+    {
+      title: "My orders",
+      description: "Track your harvest orders.",
+      href: "/dashboard/orders",
+    },
+    {
+      title: "My profile",
+      description: "Manage your personal information.",
+      href: "/dashboard/profile",
+    },
+    {
+      title: "Browse harvests",
+      description: "Explore available farm batches.",
+      href: "/batches",
+    },
+  ],
+  operator: [
+    {
+      title: "Operator overview",
+      description: "View your farm activity.",
+      href: "/dashboard/operator",
+    },
+    {
+      title: "Manage batches",
+      description: "Manage your harvest batches.",
+      href: "/dashboard/operator/batches",
+    },
+    {
+      title: "Orders",
+      description: "Review orders for your batches.",
+      href: "/dashboard/operator/orders",
+    },
+    {
+      title: "My profile",
+      description: "Manage your operator profile.",
+      href: "/dashboard/profile",
+    },
+  ],
+  admin: [
+    {
+      title: "Admin overview",
+      description: "View platform statistics.",
+      href: "/dashboard/admin",
+    },
+    {
+      title: "Manage crops",
+      description: "Manage the crop catalogue.",
+      href: "/dashboard/admin/crops",
+    },
+    {
+      title: "Manage operators",
+      description: "Review operator verification.",
+      href: "/dashboard/admin/operators",
+    },
+    {
+      title: "Manage orders",
+      description: "Review platform orders.",
+      href: "/dashboard/admin/orders",
+    },
+  ],
+};
 
 export default function DashboardPage() {
   const { data: session, isPending } = authClient.useSession();
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [profileLoading, setProfileLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  if (isPending) {
-    return <main className="p-10 text-center">Loading dashboard...</main>;
+  useEffect(() => {
+    if (isPending) return;
+
+    if (!session) {
+      setProfileLoading(false);
+      return;
+    }
+
+    let active = true;
+
+    async function loadProfile() {
+      try {
+        const result = await api<ProfileResponse>("/api/profile/me");
+
+        if (active) {
+          setProfile(result.data);
+          setError("");
+        }
+      } catch (err) {
+        if (active) {
+          setError(
+            err instanceof Error ? err.message : "Unable to load your profile.",
+          );
+        }
+      } finally {
+        if (active) setProfileLoading(false);
+      }
+    }
+
+    loadProfile();
+
+    return () => {
+      active = false;
+    };
+  }, [session, isPending]);
+
+  if (isPending || profileLoading) {
+    return (
+      <main className="mx-auto max-w-5xl px-4 py-20">
+        <p className="text-center text-muted-foreground">
+          Loading your dashboard...
+        </p>
+      </main>
+    );
   }
 
   if (!session) {
     return (
-      <main className="mx-auto max-w-xl px-4 py-20 text-center">
-        <h1 className="text-2xl font-bold">Sign in to access your dashboard</h1>
+      <main className="mx-auto max-w-xl px-4 py-24 text-center">
+        <h1 className="text-3xl font-bold">Sign in required</h1>
+        <p className="mt-3 text-muted-foreground">
+          Please sign in to access your KrishiHaat dashboard.
+        </p>
         <Link
           href="/login"
-          className="mt-6 inline-block rounded-xl bg-green-700 px-6 py-3 text-white"
+          className="mt-6 inline-flex rounded-lg bg-primary px-6 py-3 font-semibold text-primary-foreground"
         >
-          Sign In
+          Sign in
         </Link>
       </main>
     );
   }
 
-  const links = [
-    {
-      title: "My Orders",
-      description: "View your harvest orders and payment status.",
-      href: "/dashboard/orders",
-      icon: Package,
-    },
-    {
-      title: "My Profile",
-      description: "View your account details.",
-      href: "/dashboard/profile",
-      icon: UserRound,
-    },
-    {
-      title: "Browse Harvests",
-      description: "Explore available crops and pre-order fresh produce.",
-      href: "/batches",
-      icon: Sprout,
-    },
-  ];
+  if (error || !profile) {
+    return (
+      <main className="mx-auto max-w-xl px-4 py-24 text-center">
+        <h1 className="text-2xl font-bold">Unable to load dashboard</h1>
+        <p className="mt-3 text-sm text-muted-foreground">
+          {error || "Your profile could not be found."}
+        </p>
+        <Link
+          href="/dashboard/profile"
+          className="mt-6 inline-flex rounded-lg bg-primary px-6 py-3 font-semibold text-primary-foreground"
+        >
+          View profile
+        </Link>
+      </main>
+    );
+  }
+
+  const role = profile.role;
+  const links = dashboardLinks[role];
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-12">
-      <p className="font-medium text-green-700">KrishiHaat Account</p>
-      <h1 className="mt-1 text-3xl font-bold">Welcome, {session.user.name}!</h1>
-      <p className="mt-2 text-gray-600">
-        Manage your account and harvest pre-orders from one place.
-      </p>
+    <main className="mx-auto max-w-6xl px-4 py-12 sm:py-16">
+      <div className="mb-10">
+        <p className="text-sm font-semibold uppercase tracking-widest text-primary">
+          {role === "admin"
+            ? "Administration"
+            : role === "operator"
+              ? "Farm workspace"
+              : "Buyer workspace"}
+        </p>
+        <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
+          Welcome, {profile.name}
+        </h1>
+        <p className="mt-2 text-muted-foreground">{profile.email}</p>
 
-      <div className="mt-8 grid gap-5 md:grid-cols-3">
-        {links.map((link) => {
-          const Icon = link.icon;
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          <span className="rounded-full bg-primary/10 px-3 py-1 text-sm font-medium capitalize text-primary">
+            {role}
+          </span>
 
-          return (
-            <Link
-              key={link.title}
-              href={link.href}
-              className="rounded-2xl border bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-md"
-            >
-              <Icon className="h-9 w-9 text-green-700" />
-              <h2 className="mt-4 text-xl font-semibold">{link.title}</h2>
-              <p className="mt-2 text-sm text-gray-600">{link.description}</p>
-              <p className="mt-5 font-medium text-green-700">Open →</p>
-            </Link>
-          );
-        })}
+          {role === "operator" && (
+            <span className="rounded-full bg-muted px-3 py-1 text-sm font-medium">
+              {profile.isVerified
+                ? "Verified operator"
+                : "Verification pending"}
+            </span>
+          )}
+        </div>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {links.map((item) => (
+          <Link
+            key={item.href}
+            href={item.href}
+            className="group rounded-2xl border border-border bg-card p-6 transition hover:-translate-y-1 hover:border-primary/50 hover:shadow-md"
+          >
+            <h2 className="text-lg font-semibold group-hover:text-primary">
+              {item.title}
+            </h2>
+            <p className="mt-2 text-sm leading-6 text-muted-foreground">
+              {item.description}
+            </p>
+            <span className="mt-5 inline-block text-sm font-semibold text-primary">
+              Open →
+            </span>
+          </Link>
+        ))}
       </div>
     </main>
   );

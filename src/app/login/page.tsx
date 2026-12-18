@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Leaf, LoaderCircle } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { toast } from "sonner";
 
@@ -13,95 +12,102 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
 
-  async function handleLogin(e: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+
+    if (!email.trim() || !password) {
+      toast.error("Enter your email and password.");
+      return;
+    }
+
     setLoading(true);
 
     try {
-      await authClient.signIn.email(
-        {
-          email: email.trim().toLowerCase(),
-          password,
-        },
-        {
-          onSuccess: () => {
-            toast.success("Welcome back!");
-            router.push("/dashboard");
-            router.refresh();
-          },
-          onError: (ctx) => {
-            toast.error(ctx.error.message || "Login failed");
-          },
-        },
-      );
+      const result = await authClient.signIn.email({
+        email: email.trim(),
+        password,
+      });
+
+      if (result.error) {
+        toast.error(result.error.message || "Unable to sign in.");
+        return;
+      }
+
+      toast.success("Welcome back!");
+      router.push("/dashboard");
+      router.refresh();
     } catch {
-      toast.error("Unable to sign in");
+      toast.error("Something went wrong. Please try again.");
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <main className="flex min-h-[75vh] items-center justify-center px-5 py-16">
-      <div className="w-full max-w-md rounded-3xl border border-[#e5eadf] bg-white p-8 shadow-sm">
+    <main className="mx-auto flex min-h-[75vh] max-w-md items-center px-4 py-16">
+      <section className="w-full rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-8">
         <div className="mb-7 text-center">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#174c35] text-white">
-            <Leaf size={28} />
-          </div>
-          <h1 className="mt-5 text-3xl font-black text-[#174c35]">
+          <p className="mb-2 text-sm font-semibold uppercase tracking-widest text-primary">
             Welcome back
-          </h1>
-          <p className="mt-2 text-sm text-[#667466]">
-            Sign in to explore and order fresh harvests.
+          </p>
+          <h1 className="text-3xl font-bold tracking-tight">Sign in</h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Sign in to manage your KrishiHaat account.
           </p>
         </div>
 
-        <form onSubmit={handleLogin} className="space-y-5">
-          <div>
-            <label className="mb-2 block text-sm font-bold">
+        <form onSubmit={handleSubmit} className="space-y-5">
+          <div className="space-y-2">
+            <label htmlFor="email" className="text-sm font-medium">
               Email address
             </label>
             <input
+              id="email"
               type="email"
-              required
               autoComplete="email"
+              required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="w-full rounded-xl border border-[#dce5d8] px-4 py-3 outline-none focus:border-[#174c35]"
+              className="w-full rounded-lg border border-input bg-background px-4 py-3 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
             />
           </div>
 
-          <div>
-            <label className="mb-2 block text-sm font-bold">Password</label>
+          <div className="space-y-2">
+            <label htmlFor="password" className="text-sm font-medium">
+              Password
+            </label>
             <input
+              id="password"
               type="password"
-              required
               autoComplete="current-password"
+              required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="Your password"
-              className="w-full rounded-xl border border-[#dce5d8] px-4 py-3 outline-none focus:border-[#174c35]"
+              placeholder="Enter your password"
+              className="w-full rounded-lg border border-input bg-background px-4 py-3 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
             />
           </div>
 
           <button
             type="submit"
             disabled={loading}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#174c35] py-3.5 font-bold text-white transition hover:bg-[#236446] disabled:opacity-60"
+            className="w-full rounded-lg bg-primary px-4 py-3 font-semibold text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {loading && <LoaderCircle className="animate-spin" size={18} />}
             {loading ? "Signing in..." : "Sign in"}
           </button>
         </form>
 
-        <p className="mt-6 text-center text-sm text-[#667466]">
-          Don't have an account?{" "}
-          <Link href="/register" className="font-bold text-[#174c35]">
-            Create one
+        <p className="mt-6 text-center text-sm text-muted-foreground">
+          Don&apos;t have an account?{" "}
+          <Link
+            href="/register"
+            className="font-semibold text-primary hover:underline"
+          >
+            Create an account
           </Link>
         </p>
-      </div>
+      </section>
     </main>
   );
 }
