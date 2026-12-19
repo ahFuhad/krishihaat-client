@@ -5,12 +5,14 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import { toast } from "sonner";
+import { Eye, EyeOff } from "lucide-react";
 
 export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -40,6 +42,14 @@ export default function LoginPage() {
       toast.error("Something went wrong. Please try again.");
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function handleGoogleSignIn() {
+    try {
+      await authClient.signIn.social({ provider: "google", callbackURL: "/dashboard" });
+    } catch {
+      toast.error("Google sign-in could not be started.");
     }
   }
 
@@ -79,7 +89,7 @@ export default function LoginPage() {
             </label>
             <input
               id="password"
-              type="password"
+              type={showPassword ? "text" : "password"}
               autoComplete="current-password"
               required
               value={password}
@@ -87,6 +97,7 @@ export default function LoginPage() {
               placeholder="Enter your password"
               className="w-full rounded-lg border border-input bg-background px-4 py-3 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
             />
+            <button type="button" onClick={() => setShowPassword((visible) => !visible)} className="inline-flex items-center gap-1 text-xs font-medium text-primary" aria-label={showPassword ? "Hide password" : "Show password"}>{showPassword ? <EyeOff size={14} /> : <Eye size={14} />}{showPassword ? "Hide password" : "Show password"}</button>
           </div>
 
           <button
@@ -97,6 +108,9 @@ export default function LoginPage() {
             {loading ? "Signing in..." : "Sign in"}
           </button>
         </form>
+
+        <div className="my-5 flex items-center gap-3 text-xs text-muted-foreground"><span className="h-px flex-1 bg-border" />OR<span className="h-px flex-1 bg-border" /></div>
+        <button type="button" onClick={handleGoogleSignIn} className="w-full rounded-lg border border-input bg-background px-4 py-3 text-sm font-semibold transition hover:bg-muted">Continue with Google</button>
 
         <p className="mt-6 text-center text-sm text-muted-foreground">
           Don&apos;t have an account?{" "}

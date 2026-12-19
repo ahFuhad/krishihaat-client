@@ -13,8 +13,8 @@ const nextConfig: NextConfig = {
   async rewrites() {
     return [
       {
-        source: "/api/auth/:path*",
-        destination: "https://krishihaat-server.onrender.com/api/auth/:path*",
+        source: "/api/:path*",
+        destination: `${process.env.API_PROXY_URL || "https://krishihaat-server.onrender.com"}/api/:path*`,
       },
     ];
   },

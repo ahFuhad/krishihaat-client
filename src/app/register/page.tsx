@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Leaf, LoaderCircle } from "lucide-react";
+import { Leaf, LoaderCircle, Eye, EyeOff } from "lucide-react";
 import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
 
@@ -84,6 +84,15 @@ export default function RegisterPage() {
   const [role, setRole] = useState<"user" | "operator">("user");
   const [farmName, setFarmName] = useState("");
   const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+
+  async function handleGoogleSignUp() {
+    try {
+      await authClient.signIn.social({ provider: "google", callbackURL: "/dashboard" });
+    } catch {
+      toast.error("Google sign-up could not be started.");
+    }
+  }
 
   async function handleRegister(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -187,13 +196,14 @@ export default function RegisterPage() {
               </label>
               <input
                 required
-                type="password"
+                type={showPassword ? "text" : "password"}
                 minLength={8}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="At least 8 characters"
                 className="w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-green-600"
               />
+              <button type="button" onClick={() => setShowPassword((visible) => !visible)} className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-green-700" aria-label={showPassword ? "Hide password" : "Show password"}>{showPassword ? <EyeOff size={14} /> : <Eye size={14} />}{showPassword ? "Hide password" : "Show password"}</button>
               <p className="mt-1 text-xs text-gray-500">
                 Use at least 8 characters.
               </p>
@@ -294,6 +304,9 @@ export default function RegisterPage() {
                   : "Create buyer account"}
             </button>
           </form>
+
+          <div className="my-5 flex items-center gap-3 text-xs text-gray-400"><span className="h-px flex-1 bg-gray-200" />OR<span className="h-px flex-1 bg-gray-200" /></div>
+          <button type="button" onClick={handleGoogleSignUp} className="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm font-semibold text-gray-700 transition hover:bg-gray-50">Continue with Google</button>
 
           <p className="mt-6 text-center text-sm text-gray-600">
             Already registered?{" "}
